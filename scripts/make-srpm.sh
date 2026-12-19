@@ -8,6 +8,10 @@
 #   srpm_track          "release" (latest stable vX.Y.Z tag) or "git" (default branch HEAD)
 #   cargo_manifest_dir  directory holding Cargo.toml/Cargo.lock ("." or e.g. "src-tauri");
 #                       omit it for non-Rust packages (no Source1 is produced)
+#   srpm_hook           optional script path, relative to the repo root, run as
+#                       `<hook> <source-tree> <sources-dir>` after Source0 is
+#                       unpacked; it may add files to <sources-dir> (extra
+#                       SourceN) and print %global lines to inject in the spec
 #
 # This script resolves the upstream tag/commit at SRPM time (nothing is
 # hardcoded), downloads the GitHub archive (Source0), vendors all crates with
@@ -52,13 +56,15 @@ main() {
     [[ -f $spec ]] || die "spec not found: $1"
     spec="$(cd "$(dirname "$spec")" && pwd)/$(basename "$spec")"
 
-    local name forgeurl track manifest_dir
+    local name forgeurl track manifest_dir hook
     name="$(basename "$spec" .spec)"
     forgeurl="$(spec_global "$spec" forgeurl)"
     track="$(spec_global "$spec" srpm_track)"
     manifest_dir="$(spec_global "$spec" cargo_manifest_dir)"
+    hook="$(spec_global "$spec" srpm_hook)"
     [[ -n $forgeurl ]] || die "$spec: missing '%global forgeurl'"
     [[ $track == release || $track == git ]] || die "$spec: srpm_track must be release|git"
+    [[ -z $hook || -x "${TOPDIR}/${hook}" ]] || die "$spec: srpm_hook not executable: $hook"
 
     ensure_tools "$([[ -n $manifest_dir ]] && echo 1 || echo 0)"
 
@@ -100,11 +106,19 @@ main() {
         tar -C "$crate_dir" -cJf "$work/sources/$src1" vendor
     fi
 
+    local hook_globals=""
+    if [[ -n $hook ]]; then
+        log "running srpm hook ${hook}"
+        hook_globals="$("${TOPDIR}/${hook}" "$work/tree/${repo}-${commit}" "$work/sources")" \
+            || die "srpm hook failed: $hook"
+    fi
+
     local gen="$work/${name}.spec"
     {
         printf '%%global commit %s\n' "$commit"
         printf '%%global upstream_version %s\n' "$base_version"
         [[ -z $snapdate ]] || printf '%%global snapdate %s\n' "$snapdate"
+        [[ -z $hook_globals ]] || printf '%s\n' "$hook_globals"
         cat "$spec"
         printf '* %s %s - %s-1\n' "$(LC_ALL=C date -u '+%a %b %d %Y')" "$PACKAGER" "$version"
         printf -- '- Automated build of %s %s (%s)\n' "$repo" "$([[ $track == release ]] && echo "$tag" || echo "snapshot")" "${commit:0:12}"
