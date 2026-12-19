@@ -18,6 +18,7 @@ sudo dnf install rmpc            # or rmpc-git, whatrust, sonora, ...
 | `stremio-linux-shell` / `stremio-linux-shell-git` | [Stremio/stremio-linux-shell](https://github.com/Stremio/stremio-linux-shell) | latest release tag / latest commit |
 | `noise-suppression-for-voice-ladspa` | [werman/noise-suppression-for-voice](https://github.com/werman/noise-suppression-for-voice) | latest release tag |
 | `wl-clip-persist` | [Linus789/wl-clip-persist](https://github.com/Linus789/wl-clip-persist) | latest release tag |
+| `git-cliff` | [orhun/git-cliff](https://github.com/orhun/git-cliff) | latest release tag |
 
 ## Layout
 
