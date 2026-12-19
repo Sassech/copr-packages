@@ -5,9 +5,12 @@
 %global forgeurl https://github.com/Stremio/stremio-linux-shell
 %global srpm_track git
 %global cargo_manifest_dir .
+# Fetches the streaming server (Source2) and injects server_version.
+%global srpm_hook scripts/hooks/stremio-server.sh
 %{!?commit:%global commit 0000000000000000000000000000000000000000}
 %{!?upstream_version:%global upstream_version 0}
 %{!?snapdate:%global snapdate 19700101}
+%{!?server_version:%global server_version 0}
 %global shortcommit %(c=%{commit}; echo ${c:0:7})
 %global appid com.stremio.Stremio
 
@@ -18,11 +21,13 @@ Summary:        GTK4/WebKitGTK desktop shell for Stremio
 
 # The shell is GPL-3.0-only; licenses of the statically linked crates are
 # listed in LICENSE.dependencies and cargo-vendor.txt. server.js is the
-# prebuilt Stremio streaming server shipped in the upstream repository.
+# prebuilt Stremio streaming server, downloaded at SRPM time from the URL and
+# version that upstream's build.rs uses.
 License:        GPL-3.0-only
 URL:            %{forgeurl}
 Source0:        %{forgeurl}/archive/%{commit}/stremio-linux-shell-%{commit}.tar.gz
 Source1:        %{name}-vendor-%{shortcommit}.tar.xz
+Source2:        stremio-server-%{server_version}.js
 
 ExclusiveArch:  %{rust_arches}
 
@@ -68,14 +73,17 @@ find vendor -type f -name "*.rs" -perm /111 -exec chmod a-x {} +
 export GETTEXT_DIR="$PWD/target/locale"
 export GSETTINGS_SCHEMA_DIR="$PWD/target/schemas"
 export STREMIO_LOCALEDIR=%{_datadir}/locale
-%cargo_build
+# build.rs reads SERVER_PATH with env!() even when offline-build skips the
+# download, so it must be set; the server itself is Source2.
+export SERVER_PATH="$PWD/target/server/server.js"
+%cargo_build -f offline-build
 %{cargo_license_summary}
 %{cargo_license} > LICENSE.dependencies
 %{cargo_vendor_manifest}
 
 %install
 install -Dpm0755 target/rpm/stremio-linux-shell %{buildroot}%{_libexecdir}/stremio/stremio
-install -Dpm0644 data/server.js %{buildroot}%{_libexecdir}/stremio/server.js
+install -Dpm0644 %{SOURCE2} %{buildroot}%{_libexecdir}/stremio/server.js
 install -dm0755 %{buildroot}%{_bindir}
 cat > %{buildroot}%{_bindir}/stremio <<'EOF'
 #!/bin/sh
