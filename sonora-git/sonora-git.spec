@@ -92,8 +92,8 @@ done
 desktop-file-validate %{buildroot}%{_datadir}/applications/sonora.desktop
 
 %files
-%license COPYING THIRD-PARTY.md LICENSE.dependencies cargo-vendor.txt licenses/*
-%doc README.md CHANGELOG.md PRIVACY.md
+%license COPYING docs/THIRD-PARTY.md LICENSE.dependencies cargo-vendor.txt licenses/*
+%doc README.md CHANGELOG.md docs/PRIVACY.md
 %{_bindir}/sonora
 %{_datadir}/applications/sonora.desktop
 %{_datadir}/icons/hicolor/*/apps/sonora.*
