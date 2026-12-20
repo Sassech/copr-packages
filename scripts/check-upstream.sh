@@ -97,12 +97,13 @@ trigger() {
 # Decide for one package. Prints a status line; returns 0 = rebuild,
 # 1 = no rebuild, 2 = error.
 decide() {
-    local pkg="$1" spec forgeurl track state version want
+    local pkg="$1" spec forgeurl track tag_pattern state version want
     spec="$TOPDIR/$pkg/$pkg.spec"
     forgeurl="$(spec_global "$spec" forgeurl)"
     track="$(spec_global "$spec" srpm_track)"
+    tag_pattern="$(spec_global "$spec" srpm_tag_pattern)"
     [[ -n $forgeurl ]] || { warn "$pkg: missing '%global forgeurl'"; return 2; }
-    resolve_upstream "$forgeurl" "$track" || { warn "$pkg: upstream resolution failed"; return 2; }
+    resolve_upstream "$forgeurl" "$track" "$tag_pattern" || { warn "$pkg: upstream resolution failed"; return 2; }
 
     local tsv
     tsv="$(copr_latest "$pkg")" || { warn "$pkg: COPR API request failed"; return 2; }

@@ -6,6 +6,7 @@
 # The spec declares, as plain %global lines:
 #   forgeurl            GitHub repository URL (https://github.com/<owner>/<repo>)
 #   srpm_track          "release" (latest stable vX.Y.Z tag) or "git" (default branch HEAD)
+#   srpm_tag_pattern    optional ERE for tags that are not plain vX.Y.Z (e.g. nightly tags)
 #   cargo_manifest_dir  directory holding Cargo.toml/Cargo.lock ("." or e.g. "src-tauri");
 #                       omit it for non-Rust packages (no Source1 is produced)
 #   srpm_hook           optional script path, relative to the repo root, run as
@@ -56,10 +57,11 @@ main() {
     [[ -f $spec ]] || die "spec not found: $1"
     spec="$(cd "$(dirname "$spec")" && pwd)/$(basename "$spec")"
 
-    local name forgeurl track manifest_dir hook
+    local name forgeurl track tag_pattern manifest_dir hook
     name="$(basename "$spec" .spec)"
     forgeurl="$(spec_global "$spec" forgeurl)"
     track="$(spec_global "$spec" srpm_track)"
+    tag_pattern="$(spec_global "$spec" srpm_tag_pattern)"
     manifest_dir="$(spec_global "$spec" cargo_manifest_dir)"
     hook="$(spec_global "$spec" srpm_hook)"
     [[ -n $forgeurl ]] || die "$spec: missing '%global forgeurl'"
@@ -69,7 +71,7 @@ main() {
     ensure_tools "$([[ -n $manifest_dir ]] && echo 1 || echo 0)"
 
     local tag base_version commit snapdate="" version
-    resolve_upstream "$forgeurl" "$track" || die "upstream resolution failed for $forgeurl"
+    resolve_upstream "$forgeurl" "$track" "$tag_pattern" || die "upstream resolution failed for $forgeurl"
     tag="$UPSTREAM_TAG"
     base_version="$UPSTREAM_BASE"
     commit="$UPSTREAM_COMMIT"

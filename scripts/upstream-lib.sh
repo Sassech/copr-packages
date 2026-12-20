@@ -10,11 +10,13 @@ spec_global() {
     awk -v n="$2" '$1 == "%global" && $2 == n { print $3; exit }' "$1"
 }
 
-# Latest stable tag (vX.Y.Z or X.Y.Z, pre-releases excluded), highest by version sort.
+# Latest tag matching $2 (an ERE; default: stable vX.Y.Z or X.Y.Z, pre-releases
+# excluded), highest by version sort.
 latest_tag() {
+    local pattern="${2:-^v?[0-9]+(\.[0-9]+)*$}"
     git ls-remote --tags --refs "$1" \
         | awk '{ sub("refs/tags/", "", $2); print $2 }' \
-        | { grep -E '^v?[0-9]+(\.[0-9]+)*$' || true; } \
+        | { grep -E "$pattern" || true; } \
         | sort -V | tail -n 1
 }
 
@@ -31,19 +33,24 @@ head_commit() {
     git ls-remote "$1" HEAD | awk 'NR == 1 { print $1 }'
 }
 
-# resolve_upstream <forgeurl> <release|git>
-# Sets UPSTREAM_TAG, UPSTREAM_BASE (tag without leading "v") and
-# UPSTREAM_COMMIT (40-char sha). Returns non-zero with a message on stderr
-# when the tag or commit cannot be resolved.
+# resolve_upstream <forgeurl> <release|git> [tag-pattern]
+# Sets UPSTREAM_TAG, UPSTREAM_BASE (tag without leading "v", RPM-safe: "-" as
+# ".") and UPSTREAM_COMMIT (40-char sha). The optional tag-pattern is the spec's
+# srpm_tag_pattern for upstreams whose tags are not plain vX.Y.Z. Returns
+# non-zero with a message on stderr when the tag or commit cannot be resolved.
+#
 # shellcheck disable=SC2034  # UPSTREAM_* are outputs read by the sourcing script
 resolve_upstream() {
-    local url="$1" track="$2"
-    UPSTREAM_TAG="$(latest_tag "$url")"
+    local url="$1" track="$2" pattern="${3:-}"
+    UPSTREAM_TAG="$(latest_tag "$url" "$pattern")"
     if [[ -z $UPSTREAM_TAG ]]; then
-        printf 'no stable tag found in %s\n' "$url" >&2
+        printf 'no tag matching "%s" found in %s\n' "${pattern:-stable vX.Y.Z}" "$url" >&2
         return 1
     fi
     UPSTREAM_BASE="${UPSTREAM_TAG#v}"
+    # RPM versions cannot hold "-": map a prerelease tag to dots, as upstream's
+    # own packages do (1.0.0-nightly.20261219.137 -> 1.0.0.nightly.20261219.137).
+    UPSTREAM_BASE="${UPSTREAM_BASE//-/.}"
     case $track in
         release) UPSTREAM_COMMIT="$(tag_commit "$url" "$UPSTREAM_TAG")" ;;
         git) UPSTREAM_COMMIT="$(head_commit "$url")" ;;
