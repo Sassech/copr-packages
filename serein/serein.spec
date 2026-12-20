@@ -77,11 +77,11 @@ Requires:       hicolor-icon-theme
 Requires:       xdg-desktop-portal
 Requires:       gstreamer1-plugins-base
 Requires:       gstreamer1-plugins-good
-Requires:       gstreamer1-plugins-pipewire
+Requires:       pipewire-gstreamer
 Recommends:     google-noto-color-emoji-fonts
 Recommends:     gnome-keyring
 Recommends:     gstreamer1-plugins-bad-free
-Recommends:     gstreamer1-plugins-libav
+Recommends:     gstreamer1-plugin-libav
 
 %description
 Serein is a tiny native Discord client written in Rust, with an egui
