@@ -8,6 +8,10 @@
 %global cargo_manifest_dir .
 # Upstream ships its own vendor/ with patched path crates ([patch.crates-io]).
 %global cargo_vendor_dir cargo-vendor
+# btls-sys builds a bundled BoringSSL through CMake, which inherits Fedora's
+# -flto=auto CFLAGS; linking those GCC LTO objects into the Rust binary leaves
+# hundreds of undefined bssl:: symbols. Keep LTO for Rust, drop it for C/C++.
+%global _lto_cflags %{nil}
 %{!?commit:%global commit 0000000000000000000000000000000000000000}
 %{!?upstream_version:%global upstream_version 0}
 %global shortcommit %(c=%{commit}; echo ${c:0:7})
