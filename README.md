@@ -21,6 +21,8 @@ sudo dnf install rmpc            # or rmpc-git, whatrust, sonora, ...
 | `git-cliff` | [orhun/git-cliff](https://github.com/orhun/git-cliff) | latest release tag |
 | `sd` | [chmln/sd](https://github.com/chmln/sd) | latest release tag |
 | `scc` | [boyter/scc](https://github.com/boyter/scc) | latest release tag |
+| `serein` | [ViceVerse-cz/Serein](https://github.com/ViceVerse-cz/Serein) | latest nightly tag |
+| `zapfast` | [crmne/zapfast](https://github.com/crmne/zapfast) | latest release tag |
 
 ## Layout
 
