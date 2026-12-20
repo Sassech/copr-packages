@@ -69,7 +69,7 @@ desktop-file-validate %{buildroot}%{_datadir}/applications/rmpc.desktop
 
 %files
 %license LICENSE LICENSE.dependencies cargo-vendor.txt
-%doc README.md CHANGELOG.md assets/example_config.ron assets/example_theme.ron
+%doc README.md CHANGELOG.md rmpc/assets/example_config.ron rmpc/assets/example_theme.ron
 %{_bindir}/rmpc
 %{_mandir}/man1/rmpc.1*
 %{_datadir}/applications/rmpc.desktop
