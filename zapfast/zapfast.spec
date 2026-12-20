@@ -70,7 +70,7 @@ archive.
 %autosetup -n zapfast-%{commit} -p1 -a1
 %cargo_prep -v vendor
 # ZapFast's .cargo/config.toml sets the build-time [env] the UI reads;
-# %cargo_prep wipes .cargo/, so put it back in the new [env] section.
+# %%cargo_prep wipes .cargo/, so put it back in the new [env] section.
 sed -i '/^\[env\]/a FASTFRAME_EGUI_BIDI = "1"' .cargo/config.toml
 # Wire vendored git dependencies (if any) next to crates.io.
 awk '/^\[source\./ { keep = ($0 !~ /^\[source\.(crates-io|vendored-sources)\]$/) } keep' \

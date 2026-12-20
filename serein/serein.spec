@@ -82,7 +82,7 @@ experimental and not endorsed by Discord.
 %autosetup -n Serein-%{commit} -p1 -a1
 %cargo_prep -v vendor
 # Serein's .cargo/config.toml sets the build-time [env] the bundled SQLite
-# reads; %cargo_prep wipes .cargo/, so put it back in the new [env] section.
+# reads; %%cargo_prep wipes .cargo/, so put it back in the new [env] section.
 sed -i '/^\[env\]/a LIBSQLITE3_FLAGS = "-USQLITE_ENABLE_FTS3 -USQLITE_ENABLE_FTS3_PARENTHESIS -USQLITE_ENABLE_FTS5 -USQLITE_ENABLE_RTREE -USQLITE_ENABLE_DBSTAT_VTAB -USQLITE_ENABLE_STAT4 -USQLITE_SOUNDEX"' \
     .cargo/config.toml
 # Wire vendored git dependencies (if any) next to crates.io.
