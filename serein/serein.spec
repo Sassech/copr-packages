@@ -12,6 +12,10 @@
 # -flto=auto CFLAGS; linking those GCC LTO objects into the Rust binary leaves
 # hundreds of undefined bssl:: symbols. Keep LTO for Rust, drop it for C/C++.
 %global _lto_cflags %{nil}
+# Upstream's release profile uses fat LTO with codegen-units=1; together with
+# Fedora's -Cdebuginfo=2 the final crate stalls for hours on COPR builders.
+# Match upstream's line-tables-only debuginfo (see also CARGO_PROFILE_RPM_LTO).
+%global rustflags_debuginfo 1
 %{!?commit:%global commit 0000000000000000000000000000000000000000}
 %{!?upstream_version:%global upstream_version 0}
 %global shortcommit %(c=%{commit}; echo ${c:0:7})
@@ -100,6 +104,8 @@ find %{cargo_vendor_dir} -type f -name "*.rs" -perm /111 -exec chmod a-x {} +
 %build
 # Same as upstream's `cargo xtask package`: the release build without the
 # development-data default feature.
+# Thin LTO keeps cross-crate optimization while staying within builder limits.
+export CARGO_PROFILE_RPM_LTO=thin
 %cargo_build -- -p serein --no-default-features
 %{cargo_license_summary}
 %{cargo_license} > LICENSE.dependencies
