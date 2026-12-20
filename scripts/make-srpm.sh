@@ -9,6 +9,10 @@
 #   srpm_tag_pattern    optional ERE for tags that are not plain vX.Y.Z (e.g. nightly tags)
 #   cargo_manifest_dir  directory holding Cargo.toml/Cargo.lock ("." or e.g. "src-tauri");
 #                       omit it for non-Rust packages (no Source1 is produced)
+#   cargo_vendor_dir    optional directory name for the vendored crates in Source1
+#                       (default "vendor"); set it when upstream already ships its
+#                       own vendor/ (e.g. patched path crates), and pass the same
+#                       name to %cargo_prep -v
 #   srpm_hook           optional script path, relative to the repo root, run as
 #                       `<hook> <source-tree> <sources-dir>` after Source0 is
 #                       unpacked; it may add files to <sources-dir> (extra
@@ -57,15 +61,19 @@ main() {
     [[ -f $spec ]] || die "spec not found: $1"
     spec="$(cd "$(dirname "$spec")" && pwd)/$(basename "$spec")"
 
-    local name forgeurl track tag_pattern manifest_dir hook
+    local name forgeurl track tag_pattern manifest_dir vendor_dir hook
     name="$(basename "$spec" .spec)"
     forgeurl="$(spec_global "$spec" forgeurl)"
     track="$(spec_global "$spec" srpm_track)"
     tag_pattern="$(spec_global "$spec" srpm_tag_pattern)"
     manifest_dir="$(spec_global "$spec" cargo_manifest_dir)"
+    vendor_dir="$(spec_global "$spec" cargo_vendor_dir)"
+    vendor_dir="${vendor_dir:-vendor}"
     hook="$(spec_global "$spec" srpm_hook)"
     [[ -n $forgeurl ]] || die "$spec: missing '%global forgeurl'"
     [[ $track == release || $track == git ]] || die "$spec: srpm_track must be release|git"
+    [[ $vendor_dir =~ ^[A-Za-z0-9._-]+$ && $vendor_dir != . && $vendor_dir != .. ]] \
+        || die "$spec: cargo_vendor_dir must be a plain directory name: $vendor_dir"
     [[ -z $hook || -x "${TOPDIR}/${hook}" ]] || die "$spec: srpm_hook not executable: $hook"
 
     ensure_tools "$([[ -n $manifest_dir ]] && echo 1 || echo 0)"
@@ -103,9 +111,11 @@ main() {
         [[ -f "$crate_dir/Cargo.lock" ]] || die "no Cargo.lock in ${manifest_dir}"
         log "vendoring crates in ${manifest_dir}"
         # The printed source config is kept so %prep can wire up git dependencies too.
-        (cd "$crate_dir" && cargo vendor --locked --versioned-dirs vendor >vendor-config.toml)
-        mv "$crate_dir/vendor-config.toml" "$crate_dir/vendor/"
-        tar -C "$crate_dir" -cJf "$work/sources/$src1" vendor
+        [[ ! -e "$crate_dir/$vendor_dir" ]] \
+            || die "upstream already has ${manifest_dir}/${vendor_dir}; set '%global cargo_vendor_dir' to another name"
+        (cd "$crate_dir" && cargo vendor --locked --versioned-dirs "$vendor_dir" >vendor-config.toml)
+        mv "$crate_dir/vendor-config.toml" "$crate_dir/$vendor_dir/"
+        tar -C "$crate_dir" -cJf "$work/sources/$src1" "$vendor_dir"
     fi
 
     local hook_globals=""

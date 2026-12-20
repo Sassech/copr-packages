@@ -6,6 +6,8 @@
 # Upstream only publishes nightly tags (v1.0.0-nightly.YYYYMMDD.N).
 %global srpm_tag_pattern ^v?[0-9]+\.[0-9]+\.[0-9]+-nightly\.[0-9]{8}\.[0-9]+$
 %global cargo_manifest_dir .
+# Upstream ships its own vendor/ with patched path crates ([patch.crates-io]).
+%global cargo_vendor_dir cargo-vendor
 %{!?commit:%global commit 0000000000000000000000000000000000000000}
 %{!?upstream_version:%global upstream_version 0}
 %global shortcommit %(c=%{commit}; echo ${c:0:7})
@@ -80,16 +82,16 @@ experimental and not endorsed by Discord.
 
 %prep
 %autosetup -n Serein-%{commit} -p1 -a1
-%cargo_prep -v vendor
+%cargo_prep -v %{cargo_vendor_dir}
 # Serein's .cargo/config.toml sets the build-time [env] the bundled SQLite
 # reads; %%cargo_prep wipes .cargo/, so put it back in the new [env] section.
 sed -i '/^\[env\]/a LIBSQLITE3_FLAGS = "-USQLITE_ENABLE_FTS3 -USQLITE_ENABLE_FTS3_PARENTHESIS -USQLITE_ENABLE_FTS5 -USQLITE_ENABLE_RTREE -USQLITE_ENABLE_DBSTAT_VTAB -USQLITE_ENABLE_STAT4 -USQLITE_SOUNDEX"' \
     .cargo/config.toml
 # Wire vendored git dependencies (if any) next to crates.io.
 awk '/^\[source\./ { keep = ($0 !~ /^\[source\.(crates-io|vendored-sources)\]$/) } keep' \
-    vendor/vendor-config.toml >> .cargo/config.toml
+    %{cargo_vendor_dir}/vendor-config.toml >> .cargo/config.toml
 # Executable .rs files starting with "#![" break brp-mangle-shebangs.
-find vendor -type f -name "*.rs" -perm /111 -exec chmod a-x {} +
+find %{cargo_vendor_dir} -type f -name "*.rs" -perm /111 -exec chmod a-x {} +
 
 %build
 # Same as upstream's `cargo xtask package`: the release build without the
